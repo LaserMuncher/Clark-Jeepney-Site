@@ -15,6 +15,14 @@
   --text-primary: #f1f5f9;
   --text-muted: #94a3b8;
   --border: #334155;
+
+  /* Trust palette */
+  --trust-primary: #0ea5e9;
+  --trust-secondary: #14b8a6;
+  --trust-accent: #06b6d4;
+  --glass-bg: rgba(15, 23, 42, 0.6);
+  --glass-border: rgba(148, 163, 184, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
 }
 
 *,
@@ -161,6 +169,24 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* ── Touch feedback for interactive elements ── */
+.tap-target {
+  transition: background 0.15s, transform 0.1s;
+}
+
+.tap-target:active {
+  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.swap-btn:hover {
+  background: #475569 !important;
+}
+
+.swap-btn:active {
+  transform: scale(0.9);
+}
+
 /* ── Fare highlight ── */
 .fare-result {
   animation: fare-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -176,4 +202,186 @@ body {
     transform: scale(1);
     opacity: 1;
   }
+}
+
+/* ═══════════════════════════════════════════
+   Landing Page Redesign — Glassmorphism
+   ═══════════════════════════════════════════ */
+
+/* ── Glassmorphism cards ── */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 var(--glass-highlight);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-card-interactive {
+  cursor: pointer;
+}
+
+.glass-card-interactive:active {
+  transform: scale(0.98);
+}
+
+/* ── Trust hero gradient ── */
+@keyframes trust-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.hero-gradient-trust {
+  background: linear-gradient(-45deg, #0f172a, #0c2d48, #0a3d5c, #0f2a3d, #0f172a);
+  background-size: 400% 400%;
+  animation: trust-gradient-shift 15s ease infinite;
+}
+
+/* ── CTA button with shimmer ── */
+@keyframes cta-shimmer {
+  0% {
+    background-position: -200% center;
+  }
+
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.cta-trust {
+  background: linear-gradient(135deg, var(--trust-primary), var(--trust-secondary));
+  color: #fff;
+  font-weight: 700;
+  border: none;
+  border-radius: 99px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.cta-trust:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.3);
+}
+
+.cta-trust::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.15) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: cta-shimmer 3s ease-in-out infinite;
+}
+
+.cta-trust:active {
+  transform: scale(0.97);
+}
+
+/* ── Section glow divider ── */
+.glow-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.3), rgba(20, 184, 166, 0.3), transparent);
+}
+
+/* ── Fade-up animation ── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.6s ease-out both;
+}
+
+/* ── Floating decorative animation ── */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* ── Feature icon wrapper ── */
+.feature-icon {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.15), rgba(20, 184, 166, 0.15));
+  border: 1px solid rgba(14, 165, 233, 0.2);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  color: var(--trust-primary);
+}
+
+/* ── Step number circle ── */
+.step-number {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--trust-primary), var(--trust-secondary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* ── Section heading styles ── */
+.section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--trust-primary);
+}
+
+.section-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.section-subtitle {
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.5;
 }

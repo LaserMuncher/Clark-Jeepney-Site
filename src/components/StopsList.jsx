@@ -15,29 +15,37 @@ export default function StopsList({ stops, routeColor, nearestStopInfo }) {
             </h3>
 
             <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                {/* Vertical line connecting stops */}
-                <div style={{
-                    position: 'absolute', top: '16px', bottom: '16px', left: '15px',
-                    width: '2px', background: '#334155', zIndex: 0,
-                }} />
-
-                {stops.map((stop) => {
+                {stops.map((stop, index) => {
                     const isNearest = nearestStopInfo && nearestStopInfo.stop.id === stop.id;
+                    const isLast = index === stops.length - 1;
 
                     return (
-                        <div key={stop.id} style={{ display: 'flex', gap: '1rem', position: 'relative', zIndex: 1, alignItems: 'flex-start' }}>
-                            {/* Stop Number Bubble */}
-                            <div style={{
-                                flexShrink: 0, width: '32px', height: '32px', borderRadius: '50%',
-                                background: isNearest ? routeColor : '#1e293b',
-                                border: `2px solid ${isNearest ? '#fff' : routeColor}`,
-                                color: isNearest ? '#fff' : '#f1f5f9',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: '0.875rem', fontWeight: 700,
-                                boxShadow: isNearest ? `0 0 12px ${routeColor}80` : 'none',
-                                transition: 'all 0.3s',
-                            }}>
-                                {stop.stop_order}
+                        <div
+                            key={stop.id}
+                            data-stop-id={stop.id}
+                            style={{ display: 'flex', gap: '1rem', position: 'relative', zIndex: 1, alignItems: 'flex-start' }}
+                        >
+                            {/* Stop Number Bubble + connecting line */}
+                            <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                                <div style={{
+                                    width: '32px', height: '32px', borderRadius: '50%',
+                                    background: isNearest ? routeColor : '#1e293b',
+                                    border: `2px solid ${isNearest ? '#fff' : routeColor}`,
+                                    color: isNearest ? '#fff' : '#f1f5f9',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: '0.875rem', fontWeight: 700,
+                                    boxShadow: isNearest ? `0 0 12px ${routeColor}80` : 'none',
+                                    transition: 'all 0.3s',
+                                }}>
+                                    {stop.stop_order}
+                                </div>
+                                {/* Vertical connector line — grows to fill gap to next stop */}
+                                {!isLast && (
+                                    <div style={{
+                                        width: '2px', flex: 1, minHeight: '12px',
+                                        background: '#334155',
+                                    }} />
+                                )}
                             </div>
 
                             {/* Stop Info Card */}
@@ -45,6 +53,7 @@ export default function StopsList({ stops, routeColor, nearestStopInfo }) {
                                 flex: 1, background: '#1e293b', borderRadius: '12px',
                                 padding: '0.875rem 1rem', border: `1px solid ${isNearest ? routeColor : '#334155'}`,
                                 boxShadow: isNearest ? `0 4px 12px ${routeColor}20` : 'none',
+                                transition: 'border-color 0.3s, box-shadow 0.3s',
                             }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                                     <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>

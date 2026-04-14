@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { findNearestStop } from '../lib/geo';
@@ -16,8 +16,11 @@ export default function Route() {
     const [fares, setFares] = useState([]);
 
     const [gpsEnabled, setGpsEnabled] = useState(false);
-    const [userLocation, setUserLocation] = useState(null); // { lat, lng }
+    const [gpsError, setGpsError] = useState(null);
+    const [userLocation, setUserLocation] = useState(null);
     const [nearestStopInfo, setNearestStopInfo] = useState(null);
+
+    const stopsListRef = useRef(null);
 
     // 1. Fetch data on mount
     useEffect(() => {
@@ -25,7 +28,6 @@ export default function Route() {
             try {
                 setLoading(true);
 
-                // Fetch route
                 const { data: routeData, error: routeError } = await supabase
                     .from('routes')
                     .select('*')
@@ -39,7 +41,6 @@ export default function Route() {
                 }
                 setRoute(routeData);
 
-                // Fetch stops
                 const { data: stopsData, error: stopsError } = await supabase
                     .from('stops')
                     .select('*')
@@ -50,7 +51,6 @@ export default function Route() {
                     setStops(stopsData);
                 }
 
-                // Fetch fares
                 const { data: faresData, error: faresError } = await supabase
                     .from('fares')
                     .select('*')
@@ -70,16 +70,18 @@ export default function Route() {
         fetchRouteData();
     }, [slug, navigate]);
 
-    // 2. Handle GPS if enabled
+    // 2. Handle GPS
     useEffect(() => {
         let watchId;
 
         if (gpsEnabled && 'geolocation' in navigator) {
+            setGpsError(null);
             watchId = navigator.geolocation.watchPosition(
                 (position) => {
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
                     setUserLocation({ lat, lng });
+                    setGpsError(null);
 
                     if (stops.length > 0) {
                         const nearest = findNearestStop(lat, lng, stops);
@@ -88,13 +90,20 @@ export default function Route() {
                 },
                 (error) => {
                     console.warn('GPS error:', error);
-                    // Optional: handle permission denied UI gracefully
+                    if (error.code === 1) {
+                        setGpsError('Location permission denied');
+                    } else if (error.code === 2) {
+                        setGpsError('Location unavailable');
+                    } else {
+                        setGpsError('Location timed out');
+                    }
                 },
                 { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
             );
         } else {
             setUserLocation(null);
             setNearestStopInfo(null);
+            setGpsError(null);
         }
 
         return () => {
@@ -104,11 +113,21 @@ export default function Route() {
         };
     }, [gpsEnabled, stops]);
 
+    // 3. Auto-scroll to nearest stop
+    useEffect(() => {
+        if (nearestStopInfo && stopsListRef.current) {
+            const el = stopsListRef.current.querySelector(`[data-stop-id="${nearestStopInfo.stop.id}"]`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    }, [nearestStopInfo?.stop?.id]);
+
     const toggleGps = () => {
         setGpsEnabled(!gpsEnabled);
     };
 
-    // 3. Render
+    // Loading skeleton
     if (loading) {
         return (
             <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#0f172a' }}>
@@ -124,7 +143,7 @@ export default function Route() {
         );
     }
 
-    if (!route) return null; // caught by redirect above
+    if (!route) return null;
 
     return (
         <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#0f172a' }}>
@@ -140,6 +159,7 @@ export default function Route() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <button
                         onClick={() => navigate('/')}
+                        className="tap-target"
                         style={{
                             background: 'transparent', border: 'none', color: '#f1f5f9', cursor: 'pointer',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -159,25 +179,39 @@ export default function Route() {
                     </div>
                 </div>
 
-                {/* GPS Toggle Button */}
-                <button
-                    onClick={toggleGps}
-                    style={{
-                        display: 'flex', alignItems: 'center', gap: '0.4rem',
-                        background: gpsEnabled ? '#1e293b' : 'transparent',
-                        border: `1px solid ${gpsEnabled ? '#3b82f6' : '#334155'}`,
-                        color: gpsEnabled ? '#60a5fa' : '#94a3b8',
-                        padding: '0.4rem 0.75rem', borderRadius: '99px',
-                        fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
-                        transition: 'all 0.2s',
-                    }}
-                >
-                    <svg width="14" height="14" fill={gpsEnabled ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    {gpsEnabled ? 'GPS On' : 'Use GPS'}
-                </button>
+                {/* GPS Toggle */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.2rem' }}>
+                    <button
+                        onClick={toggleGps}
+                        className="tap-target"
+                        style={{
+                            display: 'flex', alignItems: 'center', gap: '0.4rem',
+                            background: gpsEnabled
+                                ? gpsError ? 'rgba(239,68,68,0.15)' : '#1e293b'
+                                : 'transparent',
+                            border: `1px solid ${gpsEnabled
+                                ? gpsError ? '#ef4444' : '#3b82f6'
+                                : '#334155'}`,
+                            color: gpsEnabled
+                                ? gpsError ? '#f87171' : '#60a5fa'
+                                : '#94a3b8',
+                            padding: '0.4rem 0.75rem', borderRadius: '99px',
+                            fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+                            transition: 'all 0.2s',
+                        }}
+                    >
+                        <svg width="14" height="14" fill={gpsEnabled ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        {gpsEnabled ? (gpsError ? 'Error' : 'GPS On') : 'Use GPS'}
+                    </button>
+                    {gpsError && gpsEnabled && (
+                        <span style={{ fontSize: '0.6rem', color: '#f87171', maxWidth: '140px', textAlign: 'right', lineHeight: 1.2 }}>
+                            {gpsError}
+                        </span>
+                    )}
+                </div>
             </header>
 
             {/* Map Section */}
@@ -196,7 +230,7 @@ export default function Route() {
                 </div>
 
                 {/* Stops List */}
-                <div style={{ flex: 1, paddingBottom: '2rem' }}>
+                <div ref={stopsListRef} style={{ flex: 1, paddingBottom: '2rem' }}>
                     <StopsList
                         stops={stops}
                         routeColor={route.hex_color}
